@@ -1,0 +1,24 @@
+{
+  "schema_version": 1,
+  "source": "/home/makitu/ForgeW3s_Workspace/repos/audit-copilot/examples/exploit_fixtures/manifest.json",
+  "cases": [
+    {"id":"missing-access-controls-positive","detector_id":"missing-access-control","bucket":"access","control":"positive","expected":"positive","fixture":"missing_access_controls"},
+    {"id":"protected-owner-setter-negative","detector_id":"missing-access-control","bucket":"access","control":"negative","expected":"negative","fixture":"negative/protected_owner_setter"},
+    {"id":"first-depositor-inflation-positive","detector_id":"share-manipulation","bucket":"value","control":"positive","expected":"positive","fixture":"positive/first_depositor_inflation"},
+    {"id":"virtual-offset-vault-negative","detector_id":"missing-min-shares","bucket":"value","control":"negative","expected":"negative","fixture":"negative/virtual_offset_vault"},
+    {"id":"cei-safe-withdraw-negative","detector_id":"external-call-order","bucket":"order","control":"negative","expected":"negative","fixture":"negative/cei_safe_withdraw"},
+    {"id":"read-only-reentrancy-positive","detector_id":"read-only-reentrancy","bucket":"order","control":"positive","expected":"positive","fixture":"positive/read_only_reentrancy"},
+    {"id":"signature-replay-positive","detector_id":"signature-replay","bucket":"access","control":"positive","expected":"positive","fixture":"positive/signature_replay"},
+    {"id":"forced-eth-accounting-positive","detector_id":"forced-eth-accounting","bucket":"value","control":"positive","expected":"positive","fixture":"positive/forced_eth_accounting"},
+    {"id":"dos-unbounded-loop-positive","detector_id":"dos-unbounded-loop","bucket":"order","control":"positive","expected":"positive","fixture":"positive/dos_unbounded_loop"},
+    {"id":"whitelist-trap-positive","detector_id":"whitelist-trap","bucket":"access","control":"positive","expected":"positive","fixture":"positive/fixed_staking_whitelist_trap"},
+    {"id":"reclaim-drain-positive","detector_id":"reclaim-drain","bucket":"value","control":"positive","expected":"positive","fixture":"positive/reclaim_drain_rewards"},
+    {"id":"bad-debt-socialization-positive","detector_id":"bad-debt-socialization","bucket":"value","control":"positive","expected":"positive","fixture":"positive/bad_debt_socialization"},
+    {"id":"virtual-share-leakage-positive","detector_id":"virtual-share-leakage","bucket":"value","control":"positive","expected":"positive","fixture":"positive/virtual_share_leakage"},
+    {"id":"dust-liquidation-rounding-positive","detector_id":"dust-liquidation-rounding","bucket":"value","control":"positive","expected":"positive","fixture":"positive/dust_liquidation_rounding"},
+    {"id":"safe-read-only-negative","detector_id":"read-only-reentrancy","bucket":"order","control":"negative","expected":"negative","fixture":"negative/safe_read_only"},
+    {"id":"safe-reclaim-negative","detector_id":"reclaim-drain","bucket":"value","control":"negative","expected":"negative","fixture":"negative/safe_reclaim"},
+    {"id":"protected-liquidation-negative","detector_id":"bad-debt-socialization","bucket":"value","control":"negative","expected":"negative","fixture":"negative/protected_liquidation"},
+    {"id":"safe-virtual-shares-negative","detector_id":"virtual-share-leakage","bucket":"value","control":"negative","expected":"negative","fixture":"negative/safe_virtual_shares"}
+  ]
+}

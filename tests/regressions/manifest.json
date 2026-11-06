@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "cases": [
+    {
+      "id": "compiler-semantic-assumption-ai-review",
+      "type": "observed-failure-mode",
+      "source_ref": "Forge bounty/review history; exact source to be attached when evidence is reconstructed",
+      "compiler_context": "older Solidity compiler than the AI analysis assumed",
+      "original_failure": "AI-assisted review reasoned about source as modern 0.8.x without establishing the actual compiler version",
+      "ground_truth_status": "unresolved",
+      "miss_reason": "compiler_context",
+      "expected_behavior": "Require compiler provenance or emit a semantic-context gap; never silently apply modern arithmetic semantics",
+      "regression": "tests/test_version_aware_analysis.py::test_unknown_compiler_context_is_explicit_analysis_gap"
+    }
+  ]
+}

@@ -1,0 +1,2 @@
+[console_scripts]
+forge-codegraph = forge_codegraph.cli:main

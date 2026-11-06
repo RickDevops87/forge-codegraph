@@ -1,0 +1,11 @@
+{
+  "repository": "example/protocol",
+  "commit": "<exact-commit>",
+  "scope": ["src/Vault.sol"],
+  "compiler_context": {"solidity": "<exact-version/build-context>"},
+  "mapped_contracts": ["Vault"],
+  "actors_roles": {"owner": ["upgrade"]},
+  "external_dependencies": [],
+  "known_issues": [],
+  "invariants": ["assets are sufficient for liabilities"]
+}

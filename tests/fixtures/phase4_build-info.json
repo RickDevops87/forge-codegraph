@@ -1,0 +1,51 @@
+{
+  "id": "phase4-fixture-build",
+  "input": {
+    "language": "Solidity",
+    "settings": {
+      "optimizer": {
+        "enabled": true,
+        "runs": 200
+      },
+      "outputSelection": {
+        "*": {
+          "": [
+            "ast"
+          ],
+          "*": [
+            "abi",
+            "storageLayout"
+          ]
+        }
+      },
+      "remappings": [
+        "@lib/=lib/"
+      ]
+    },
+    "sources": {
+      "src/Fixture.sol": {
+        "content": "fixture source is checked in separately"
+      },
+      "tests/fixtures/phase4_fixture.sol": {
+        "content": "// SPDX-License-Identifier: MIT\npragma solidity ^0.8.20;\n\n// === PHASE 4 EXECUTION FIXTURES ===\n\ninterface IRemote {\n    function ping(uint256 value) external returns (bool);\n}\n\ninterface IUpdatable {\n    function upgradeTo(address _newImplementation) external;\n}\n\ncontract SimpleToken {\n    mapping(address => uint256) public balanceOf;\n\n    function transfer(address recipient, uint256 amount) external returns (bool) {\n        balanceOf[msg.sender] -= amount;\n        balanceOf[recipient] += amount;\n        return true;\n    }\n\n    function approve(address spender, uint256 amount) external returns (bool) {\n        return true;\n    }\n}\n\n// Base contract for inheritance testing\ncontract BaseVault {\n    address public owner;\n\n    modifier onlyOwner() {\n        require(msg.sender == owner, \"not owner\");\n        _;\n    }\n\n    function setOwner(address _owner) public virtual onlyOwner {\n        owner = _owner;\n    }\n}\n\n// Proxy implementation contract\ncontract ImplementationA {\n    uint256 public value;\n\n    function setValue(uint256 _value) public {\n        value = _value;\n    }\n}\n\ncontract ImplementationB {\n    uint256 public value;\n    string public name;\n\n    function setValue(uint256 _value) public {\n        value = _value;\n    }\n\n    function setName(string memory _name) public {\n        name = _name;\n    }\n}\n\n// Main vault contract with various patterns\ncontract Vault is BaseVault, IUpdatable {\n    SimpleToken public token;\n    mapping(address => mapping(address => uint256)) public allowance;\n    address public proxyAdmin;\n    address public immutable implementation;\n\n    // Events for value tracking\n    event Deposited(address indexed sender, uint256 amount);\n    event Withdrawn(address indexed recipient, uint256 amount);\n    event TransferredToken(address indexed token, address indexed from, address indexed to, uint256 amount);\n\n    // State transitions\n    enum State { Idle, Active, Emergency }\n    State public currentState;\n\n    // Modifier-based guards\n    modifier onlyAdmin() {\n        require(msg.sender == proxyAdmin, \"not admin\");\n        _;\n    }\n\n    modifier whenActive() {\n        require(currentState == State.Active, \"not active\");\n        _;\n    }\n\n    constructor(address _token, address _proxyAdmin, address _initialImplementation) {\n        token = SimpleToken(_token);\n        proxyAdmin = _proxyAdmin;\n        implementation = _initialImplementation;\n        currentState = State.Active;\n    }\n\n    // VALUE: Receive native ETH\n    receive() external payable {\n        emit Deposited(msg.sender, msg.value);\n    }\n\n    // VALUE: Payable function receiving ETH\n    function deposit() external payable whenActive {\n        require(msg.value > 0, \"no value\");\n        emit Deposited(msg.sender, msg.value);\n    }\n\n    // VALUE: Transfer native ETH\n    function withdraw(address payable recipient, uint256 amount) external onlyOwner whenActive {\n        require(address(this).balance >= amount, \"insufficient\");\n        (bool success,) = recipient.call{value: amount}(\"\");\n        require(success, \"transfer failed\");\n        emit Withdrawn(recipient, amount);\n    }\n\n    // VALUE: Token transfer\n    function transferToken(address recipient, uint256 amount) external onlyOwner {\n        require(token.transfer(recipient, amount), \"token transfer failed\");\n        emit TransferredToken(address(token), address(this), recipient, amount);\n    }\n\n    // EXECUTION: Internal call\n    function internalTransfer(address recipient, uint256 amount) internal {\n        token.transfer(recipient, amount);\n    }\n\n    // EXECUTION: Call through storage\n    function callRemote(address _remote, uint256 value) external onlyOwner returns (bool) {\n        IRemote remote = IRemote(_remote);\n        return remote.ping(value);\n    }\n\n    // EXECUTION: Delegatecall\n    function executeOnDelegate(address _impl, bytes calldata data) external onlyAdmin whenActive returns (bytes memory) {\n        (bool success, bytes memory result) = _impl.delegatecall(data);\n        require(success, \"delegatecall failed\");\n        return result;\n    }\n\n    // EXECUTION: Low-level call with value\n    function lowLevelCallWithValue(address payable target, uint256 value, bytes calldata data) external onlyAdmin {\n        (bool success,) = target.call{value: value}(data);\n        require(success, \"call failed\");\n    }\n\n    // SECURITY: Authorization check via require\n    function adminAction() external onlyAdmin {\n        // Admin-only logic\n    }\n\n    // SECURITY: Multiple guards\n    function privilegedAction() external onlyOwner onlyAdmin {\n        // Requires both owner and admin\n    }\n\n    // UPGRADEABILITY: Upgrade implementation\n    function upgradeTo(address _newImplementation) external override onlyAdmin {\n        require(_newImplementation != address(0), \"invalid address\");\n        // Note: In a real proxy, this would trigger the upgrade mechanism\n        // Here we just track it as a relationship\n    }\n\n    // UPGRADEABILITY: Set admin\n    function setAdmin(address _newAdmin) external onlyOwner {\n        proxyAdmin = _newAdmin;\n    }\n\n    // STATE: Multi-step state transition\n    function emergencyShutdown() external onlyOwner {\n        currentState = State.Emergency;\n    }\n\n    function resumeOperations() external onlyOwner {\n        currentState = State.Idle;\n        currentState = State.Active;\n    }\n\n    // CALLBACK pattern (simulated through external call chain)\n    function chainCall(address _target, uint256 value) external payable onlyOwner {\n        (bool success,) = _target.call{value: value}(\"\");\n        require(success, \"chain call failed\");\n    }\n}\n\n// Proxy contract for testing PROXY/IMPLEMENTATION relationships\ncontract Proxy {\n    address public implementation;\n    address public immutable admin;\n\n    event Upgraded(address indexed implementation);\n\n    constructor(address _admin, address _implementation) {\n        admin = _admin;\n        implementation = _implementation;\n    }\n\n    function upgradeTo(address _newImplementation) external {\n        require(msg.sender == admin, \"only admin\");\n        require(_newImplementation != address(0), \"invalid address\");\n        address oldImpl = implementation;\n        implementation = _newImplementation;\n        emit Upgraded(_newImplementation);\n    }\n\n    fallback() external payable {\n        address impl = implementation;\n        require(impl != address(0), \"no implementation\");\n        assembly {\n            calldatacopy(0, 0, calldatasize())\n            let result := delegatecall(gas(), impl, 0, calldatasize(), 0, 0)\n            returndatacopy(0, 0, returndatasize())\n            switch result\n            case 0 { revert(0, returndatasize()) }\n            default { return(0, returndatasize()) }\n        }\n    }\n}\n\n// Lib with library functions\nlibrary MathLib {\n    function add(uint256 a, uint256 b) internal pure returns (uint256) {\n        return a + b;\n    }\n\n    function multiply(uint256 a, uint256 b) internal pure returns (uint256) {\n        return a * b;\n    }\n}\n\n// Contract using library\ncontract Calculator {\n    using MathLib for uint256;\n\n    uint256 public result;\n\n    function calculate(uint256 a, uint256 b) public {\n        result = MathLib.add(a, b);\n        result = MathLib.multiply(result, 2);\n    }\n\n    function addToResult(uint256 value) public {\n        result += value;\n    }\n}\n"
+      }
+    }
+  },
+  "output": {
+    "contracts": {},
+    "errors": [],
+    "sources": {
+      "tests/fixtures/phase4_fixture.sol": {
+        "ast": {
+          "absolutePath": "tests/fixtures/phase4_fixture.sol",
+          "id": 100,
+          "nodeType": "SourceUnit",
+          "nodes": [],
+          "src": "0:5000:1"
+        },
+        "id": 1
+      }
+    }
+  },
+  "solcVersion": "0.8.20"
+}

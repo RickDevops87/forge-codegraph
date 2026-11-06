@@ -1,0 +1,725 @@
+{
+  "id": "phase4-1-fixture-build",
+  "solcVersion": "0.8.20",
+  "input": {
+    "language": "Solidity",
+    "settings": {
+      "optimizer": {
+        "enabled": true,
+        "runs": 200
+      },
+      "remappings": [],
+      "outputSelection": {
+        "*": {
+          "*": [
+            "abi",
+            "storageLayout"
+          ],
+          "": [
+            "ast"
+          ]
+        }
+      }
+    },
+    "sources": {
+      "src/phase4_1_semantics.sol": {
+        "content": "// SPDX-License-Identifier: MIT\npragma solidity ^0.8.20;\n\n/**\n * Phase 4.1 Semantic Test Fixture\n *\n * This fixture contains unambiguous examples of:\n * - STATE_TRANSITION: enum state machine transitions\n * - ACCOUNTING_OPERATION: balance/accounting updates\n * - IMPLEMENTATION: resolved implementation references\n * - PROXY: actual proxy pattern with delegatecall\n */\n\n// === STATE_TRANSITION EXAMPLES ===\n\ncontract StateMachine {\n    enum State { Idle, Active, Paused, Emergency }\n    State public currentState;\n\n    // STATE_TRANSITION: explicit enum state change\n    function activate() external {\n        require(currentState == State.Idle, \"not idle\");\n        currentState = State.Active;\n    }\n\n    function pause() external {\n        require(currentState == State.Active, \"not active\");\n        currentState = State.Paused;\n    }\n\n    function emergencyStop() external {\n        currentState = State.Emergency;\n    }\n\n    // NOT a STATE_TRANSITION: ordinary state write\n    function setConfig(uint256 config) external {\n        // This is just a state write to a uint256, not an enum transition\n    }\n}\n\n// === ACCOUNTING_OPERATION EXAMPLES ===\n\ncontract TokenAccounting {\n    mapping(address => uint256) public balances;\n    uint256 public totalSupply;\n\n    // ACCOUNTING_OPERATION: explicit balance update\n    function mint(address recipient, uint256 amount) external {\n        balances[recipient] += amount;\n        totalSupply += amount;\n    }\n\n    // ACCOUNTING_OPERATION: balance decrement\n    function burn(uint256 amount) external {\n        balances[msg.sender] -= amount;\n        totalSupply -= amount;\n    }\n\n    // ACCOUNTING_OPERATION: transfer with balance checks\n    function transfer(address recipient, uint256 amount) external {\n        require(balances[msg.sender] >= amount, \"insufficient balance\");\n        balances[msg.sender] -= amount;\n        balances[recipient] += amount;\n    }\n\n    // NOT an accounting operation: ordinary arithmetic\n    function simpleMath(uint256 a, uint256 b) external pure returns (uint256) {\n        return a + b;\n    }\n}\n\n// === PROXY AND IMPLEMENTATION EXAMPLES ===\n\n// Base implementation contract\ncontract LogicV1 {\n    address public owner;\n    uint256 public value;\n\n    function setValue(uint256 newValue) public {\n        value = newValue;\n    }\n\n    function getValue() public view returns (uint256) {\n        return value;\n    }\n}\n\n// Proxy contract with actual delegatecall pattern\ncontract Proxy {\n    address public implementation;\n    address public immutable admin;\n\n    event Upgraded(address indexed newImplementation);\n\n    constructor(address _admin, address _initialImplementation) {\n        admin = _admin;\n        implementation = _initialImplementation;\n    }\n\n    // PROXY: actual delegatecall fallback pattern\n    fallback() external payable {\n        address impl = implementation;\n        require(impl != address(0), \"no implementation\");\n        assembly {\n            calldatacopy(0, 0, calldatasize())\n            let result := delegatecall(gas(), impl, 0, calldatasize(), 0, 0)\n            returndatacopy(0, 0, returndatasize())\n            switch result\n            case 0 { revert(0, returndatasize()) }\n            default { return(0, returndatasize()) }\n        }\n    }\n\n    // UPGRADES_TO: upgrade function\n    function upgradeTo(address _newImplementation) external {\n        require(msg.sender == admin, \"only admin\");\n        require(_newImplementation != address(0), \"invalid address\");\n        address oldImpl = implementation;\n        implementation = _newImplementation;\n        emit Upgraded(_newImplementation);\n    }\n}\n\n// NOT a proxy - just happens to have proxy-related names\ncontract ProxyLikeName {\n    address proxy;  // Variable named proxy but not a proxy contract\n    LogicV1 implementation;  // Variable named implementation but not using it in a proxy pattern\n\n    function something() public {\n        // No delegatecall, no proxy semantics\n    }\n}"
+      }
+    }
+  },
+  "output": {
+    "sources": {
+      "src/phase4_1_semantics.sol": {
+        "id": 0,
+        "ast": {
+          "id": 0,
+          "nodeType": "SourceUnit",
+          "absolutePath": "src/phase4_1_semantics.sol",
+          "src": "0:4000:0",
+          "nodes": [
+            {
+              "id": 1,
+              "nodeType": "ContractDefinition",
+              "name": "StateMachine",
+              "contractKind": "contract",
+              "src": "130:500:0",
+              "nodes": [
+                {
+                  "id": 2,
+                  "nodeType": "EnumDefinition",
+                  "name": "State",
+                  "src": "150:50:0",
+                  "members": [
+                    {
+                      "id": 3,
+                      "name": "Idle"
+                    },
+                    {
+                      "id": 4,
+                      "name": "Active"
+                    },
+                    {
+                      "id": 5,
+                      "name": "Paused"
+                    },
+                    {
+                      "id": 6,
+                      "name": "Emergency"
+                    }
+                  ]
+                },
+                {
+                  "id": 10,
+                  "nodeType": "VariableDeclaration",
+                  "name": "currentState",
+                  "src": "210:25:0",
+                  "stateVariable": true,
+                  "visibility": "public",
+                  "typeString": "enum StateMachine.State",
+                  "constant": false
+                },
+                {
+                  "id": 20,
+                  "nodeType": "FunctionDefinition",
+                  "name": "activate",
+                  "src": "250:80:0",
+                  "kind": "function",
+                  "visibility": "external",
+                  "stateMutability": "nonpayable",
+                  "body": {
+                    "nodeType": "Block",
+                    "src": "270:60:0",
+                    "statements": [
+                      {
+                        "nodeType": "ExpressionStatement",
+                        "src": "280:45:0",
+                        "expression": {
+                          "nodeType": "FunctionCall",
+                          "src": "280:45:0",
+                          "expression": {
+                            "nodeType": "Identifier",
+                            "name": "require"
+                          },
+                          "arguments": [
+                            {
+                              "nodeType": "BinaryOperation",
+                              "src": "290:33:0",
+                              "operator": "==",
+                              "left": {
+                                "nodeType": "Identifier",
+                                "name": "currentState",
+                                "referencedDeclaration": 10
+                              },
+                              "right": {
+                                "nodeType": "MemberAccess",
+                                "src": "306:17:0",
+                                "expression": {
+                                  "nodeType": "Identifier",
+                                  "name": "State",
+                                  "referencedDeclaration": 2
+                                },
+                                "memberName": "Idle"
+                              }
+                            },
+                            {
+                              "nodeType": "Literal",
+                              "src": "325:11:0",
+                              "value": "\"not idle\""
+                            }
+                          ]
+                        }
+                      },
+                      {
+                        "nodeType": "ExpressionStatement",
+                        "src": "340:20:0",
+                        "expression": {
+                          "nodeType": "Assignment",
+                          "src": "340:20:0",
+                          "operator": "=",
+                          "leftHandSide": {
+                            "nodeType": "Identifier",
+                            "name": "currentState",
+                            "referencedDeclaration": 10
+                          },
+                          "rightHandSide": {
+                            "nodeType": "MemberAccess",
+                            "src": "356:17:0",
+                            "expression": {
+                              "nodeType": "Identifier",
+                              "name": "State",
+                              "referencedDeclaration": 2
+                            },
+                            "memberName": "Active"
+                          }
+                        }
+                      }
+                    ]
+                  }
+                },
+                {
+                  "id": 30,
+                  "nodeType": "FunctionDefinition",
+                  "name": "pause",
+                  "src": "340:80:0",
+                  "kind": "function",
+                  "visibility": "external",
+                  "stateMutability": "nonpayable",
+                  "body": {
+                    "nodeType": "Block",
+                    "src": "355:60:0",
+                    "statements": [
+                      {
+                        "nodeType": "ExpressionStatement",
+                        "src": "365:45:0",
+                        "expression": {
+                          "nodeType": "FunctionCall",
+                          "src": "365:45:0",
+                          "expression": {
+                            "nodeType": "Identifier",
+                            "name": "require"
+                          },
+                          "arguments": [
+                            {
+                              "nodeType": "BinaryOperation",
+                              "src": "375:33:0",
+                              "operator": "==",
+                              "left": {
+                                "nodeType": "Identifier",
+                                "name": "currentState",
+                                "referencedDeclaration": 10
+                              },
+                              "right": {
+                                "nodeType": "MemberAccess",
+                                "src": "391:17:0",
+                                "expression": {
+                                  "nodeType": "Identifier",
+                                  "name": "State",
+                                  "referencedDeclaration": 2
+                                },
+                                "memberName": "Active"
+                              }
+                            },
+                            {
+                              "nodeType": "Literal",
+                              "src": "410:13:0",
+                              "value": "\"not active\""
+                            }
+                          ]
+                        }
+                      },
+                      {
+                        "nodeType": "ExpressionStatement",
+                        "src": "425:20:0",
+                        "expression": {
+                          "nodeType": "Assignment",
+                          "src": "425:20:0",
+                          "operator": "=",
+                          "leftHandSide": {
+                            "nodeType": "Identifier",
+                            "name": "currentState",
+                            "referencedDeclaration": 10
+                          },
+                          "rightHandSide": {
+                            "nodeType": "MemberAccess",
+                            "src": "441:17:0",
+                            "expression": {
+                              "nodeType": "Identifier",
+                              "name": "State",
+                              "referencedDeclaration": 2
+                            },
+                            "memberName": "Paused"
+                          }
+                        }
+                      }
+                    ]
+                  }
+                },
+                {
+                  "id": 40,
+                  "nodeType": "FunctionDefinition",
+                  "name": "emergencyStop",
+                  "src": "430:60:0",
+                  "kind": "function",
+                  "visibility": "external",
+                  "stateMutability": "nonpayable",
+                  "body": {
+                    "nodeType": "Block",
+                    "src": "453:40:0",
+                    "statements": [
+                      {
+                        "nodeType": "ExpressionStatement",
+                        "src": "463:24:0",
+                        "expression": {
+                          "nodeType": "Assignment",
+                          "src": "463:24:0",
+                          "operator": "=",
+                          "leftHandSide": {
+                            "nodeType": "Identifier",
+                            "name": "currentState",
+                            "referencedDeclaration": 10
+                          },
+                          "rightHandSide": {
+                            "nodeType": "MemberAccess",
+                            "src": "479:18:0",
+                            "expression": {
+                              "nodeType": "Identifier",
+                              "name": "State",
+                              "referencedDeclaration": 2
+                            },
+                            "memberName": "Emergency"
+                          }
+                        }
+                      }
+                    ]
+                  }
+                },
+                {
+                  "id": 50,
+                  "nodeType": "FunctionDefinition",
+                  "name": "setConfig",
+                  "src": "490:50:0",
+                  "kind": "function",
+                  "visibility": "external",
+                  "stateMutability": "nonpayable",
+                  "parameters": {
+                    "nodeType": "ParameterList",
+                    "parameters": [
+                      {
+                        "nodeType": "VariableDeclaration",
+                        "src": "510:18:0",
+                        "name": "config",
+                        "typeName": {
+                          "nodeType": "ElementaryTypeName",
+                          "src": "510:7:0",
+                          "name": "uint256"
+                        },
+                        "stateVariable": false,
+                        "storageLocation": "default",
+                        "typeString": "uint256"
+                      }
+                    ]
+                  },
+                  "body": {
+                    "nodeType": "Block",
+                    "src": "533:5:0",
+                    "statements": []
+                  }
+                }
+              ]
+            },
+            {
+              "id": 100,
+              "nodeType": "ContractDefinition",
+              "name": "TokenAccounting",
+              "contractKind": "contract",
+              "src": "550:400:0",
+              "nodes": [
+                {
+                  "id": 110,
+                  "nodeType": "VariableDeclaration",
+                  "name": "balances",
+                  "src": "570:35:0",
+                  "stateVariable": true,
+                  "visibility": "public",
+                  "typeString": "mapping(address => uint256)",
+                  "constant": false
+                },
+                {
+                  "id": 120,
+                  "nodeType": "VariableDeclaration",
+                  "name": "totalSupply",
+                  "src": "615:25:0",
+                  "stateVariable": true,
+                  "visibility": "public",
+                  "typeString": "uint256",
+                  "constant": false
+                },
+                {
+                  "id": 130,
+                  "nodeType": "FunctionDefinition",
+                  "name": "mint",
+                  "src": "650:80:0",
+                  "kind": "function",
+                  "visibility": "external",
+                  "stateMutability": "nonpayable",
+                  "body": {
+                    "nodeType": "Block",
+                    "src": "671:60:0",
+                    "statements": [
+                      {
+                        "nodeType": "ExpressionStatement",
+                        "src": "681:25:0",
+                        "expression": {
+                          "nodeType": "Assignment",
+                          "src": "681:25:0",
+                          "operator": "+=",
+                          "leftHandSide": {
+                            "nodeType": "IndexAccess",
+                            "src": "681:15:0",
+                            "base": {
+                              "nodeType": "Identifier",
+                              "name": "balances",
+                              "referencedDeclaration": 110
+                            },
+                            "indexExpression": {
+                              "nodeType": "Identifier",
+                              "name": "recipient"
+                            }
+                          },
+                          "rightHandSide": {
+                            "nodeType": "Identifier",
+                            "name": "amount"
+                          }
+                        }
+                      },
+                      {
+                        "nodeType": "ExpressionStatement",
+                        "src": "706:25:0",
+                        "expression": {
+                          "nodeType": "Assignment",
+                          "src": "706:25:0",
+                          "operator": "+=",
+                          "leftHandSide": {
+                            "nodeType": "Identifier",
+                            "name": "totalSupply",
+                            "referencedDeclaration": 120
+                          },
+                          "rightHandSide": {
+                            "nodeType": "Identifier",
+                            "name": "amount"
+                          }
+                        }
+                      }
+                    ]
+                  }
+                },
+                {
+                  "id": 140,
+                  "nodeType": "FunctionDefinition",
+                  "name": "burn",
+                  "src": "740:70:0",
+                  "kind": "function",
+                  "visibility": "external",
+                  "stateMutability": "nonpayable",
+                  "body": {
+                    "nodeType": "Block",
+                    "src": "756:60:0",
+                    "statements": [
+                      {
+                        "nodeType": "ExpressionStatement",
+                        "src": "766:25:0",
+                        "expression": {
+                          "nodeType": "Assignment",
+                          "src": "766:25:0",
+                          "operator": "-=",
+                          "leftHandSide": {
+                            "nodeType": "IndexAccess",
+                            "src": "766:15:0",
+                            "base": {
+                              "nodeType": "Identifier",
+                              "name": "balances",
+                              "referencedDeclaration": 110
+                            },
+                            "indexExpression": {
+                              "nodeType": "MemberAccess",
+                              "src": "766:15:0",
+                              "expression": {
+                                "nodeType": "Identifier",
+                                "name": "msg",
+                                "src": "766:3:0"
+                              },
+                              "memberName": "sender"
+                            }
+                          },
+                          "rightHandSide": {
+                            "nodeType": "Identifier",
+                            "name": "amount"
+                          }
+                        }
+                      },
+                      {
+                        "nodeType": "ExpressionStatement",
+                        "src": "794:22:0",
+                        "expression": {
+                          "nodeType": "Assignment",
+                          "src": "794:22:0",
+                          "operator": "-=",
+                          "leftHandSide": {
+                            "nodeType": "Identifier",
+                            "name": "totalSupply",
+                            "referencedDeclaration": 120
+                          },
+                          "rightHandSide": {
+                            "nodeType": "Identifier",
+                            "name": "amount"
+                          }
+                        }
+                      }
+                    ]
+                  }
+                },
+                {
+                  "id": 150,
+                  "nodeType": "FunctionDefinition",
+                  "name": "transfer",
+                  "src": "820:100:0",
+                  "kind": "function",
+                  "visibility": "external",
+                  "stateMutability": "nonpayable",
+                  "body": {
+                    "nodeType": "Block",
+                    "src": "843:80:0",
+                    "statements": [
+                      {
+                        "nodeType": "ExpressionStatement",
+                        "src": "853:60:0",
+                        "expression": {
+                          "nodeType": "Assignment",
+                          "src": "853:25:0",
+                          "operator": "-=",
+                          "leftHandSide": {
+                            "nodeType": "IndexAccess",
+                            "src": "853:15:0",
+                            "base": {
+                              "nodeType": "Identifier",
+                              "name": "balances",
+                              "referencedDeclaration": 110
+                            },
+                            "indexExpression": {
+                              "nodeType": "Identifier",
+                              "name": "recipient"
+                            }
+                          },
+                          "rightHandSide": {
+                            "nodeType": "Identifier",
+                            "name": "amount"
+                          }
+                        }
+                      },
+                      {
+                        "nodeType": "ExpressionStatement",
+                        "src": "880:25:0",
+                        "expression": {
+                          "nodeType": "Assignment",
+                          "src": "880:25:0",
+                          "operator": "+=",
+                          "leftHandSide": {
+                            "nodeType": "IndexAccess",
+                            "src": "880:15:0",
+                            "base": {
+                              "nodeType": "Identifier",
+                              "name": "balances",
+                              "referencedDeclaration": 110
+                            },
+                            "indexExpression": {
+                              "nodeType": "Identifier",
+                              "name": "recipient"
+                            }
+                          },
+                          "rightHandSide": {
+                            "nodeType": "Identifier",
+                            "name": "amount"
+                          }
+                        }
+                      }
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "id": 200,
+              "nodeType": "ContractDefinition",
+              "name": "LogicV1",
+              "contractKind": "contract",
+              "src": "820:150:0",
+              "nodes": [
+                {
+                  "id": 210,
+                  "nodeType": "VariableDeclaration",
+                  "name": "owner",
+                  "src": "840:20:0",
+                  "stateVariable": true,
+                  "visibility": "public",
+                  "typeString": "address",
+                  "constant": false
+                },
+                {
+                  "id": 220,
+                  "nodeType": "VariableDeclaration",
+                  "name": "value",
+                  "src": "870:20:0",
+                  "stateVariable": true,
+                  "visibility": "public",
+                  "typeString": "uint256",
+                  "constant": false
+                },
+                {
+                  "id": 230,
+                  "nodeType": "FunctionDefinition",
+                  "name": "setValue",
+                  "src": "900:60:0",
+                  "kind": "function",
+                  "visibility": "public",
+                  "stateMutability": "nonpayable",
+                  "body": {
+                    "nodeType": "Block",
+                    "src": "918:38:0",
+                    "statements": [
+                      {
+                        "nodeType": "Assignment",
+                        "src": "928:22:0",
+                        "leftHandSide": {
+                          "nodeType": "Identifier",
+                          "name": "value",
+                          "referencedDeclaration": 220
+                        },
+                        "rightHandSide": {
+                          "nodeType": "Identifier",
+                          "name": "newValue"
+                        }
+                      }
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "id": 300,
+              "nodeType": "ContractDefinition",
+              "name": "Proxy",
+              "contractKind": "contract",
+              "src": "980:400:0",
+              "nodes": [
+                {
+                  "id": 310,
+                  "nodeType": "VariableDeclaration",
+                  "name": "implementation",
+                  "src": "1000:30:0",
+                  "stateVariable": true,
+                  "visibility": "public",
+                  "typeString": "address",
+                  "constant": false
+                },
+                {
+                  "id": 320,
+                  "nodeType": "VariableDeclaration",
+                  "name": "admin",
+                  "src": "1040:30:0",
+                  "stateVariable": true,
+                  "visibility": "public",
+                  "typeString": "address",
+                  "constant": false,
+                  "mutability": "immutable"
+                },
+                {
+                  "id": 330,
+                  "nodeType": "FunctionDefinition",
+                  "name": "",
+                  "src": "1080:150:0",
+                  "kind": "fallback",
+                  "visibility": "external",
+                  "stateMutability": "payable",
+                  "body": {
+                    "nodeType": "Block",
+                    "src": "1098:128:0",
+                    "statements": [
+                      {
+                        "nodeType": "VariableDeclarationStatement",
+                        "src": "1108:20:0",
+                        "variables": [
+                          {
+                            "nodeType": "Identifier",
+                            "name": "impl",
+                            "src": "1108:4:0"
+                          }
+                        ],
+                        "initialValue": {
+                          "nodeType": "Identifier",
+                          "name": "implementation",
+                          "referencedDeclaration": 310,
+                          "src": "1115:14:0"
+                        }
+                      },
+                      {
+                        "nodeType": "FunctionCall",
+                        "src": "1137:78:0",
+                        "expression": {
+                          "nodeType": "MemberAccess",
+                          "src": "1137:30:0",
+                          "expression": {
+                            "nodeType": "Identifier",
+                            "name": "impl",
+                            "referencedDeclaration": 330,
+                            "src": "1137:4:0"
+                          },
+                          "memberName": "delegatecall"
+                        },
+                        "arguments": [
+                          {
+                            "nodeType": "Identifier",
+                            "name": "msg",
+                            "src": "1169:3:0"
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "contracts": {
+      "src/phase4_1_semantics.sol": {
+        "StateMachine": {
+          "abi": [],
+          "evm": {
+            "bytecode": {
+              "object": "0x"
+            },
+            "deployedBytecode": {
+              "object": "0x"
+            }
+          }
+        },
+        "TokenAccounting": {
+          "abi": [],
+          "evm": {
+            "bytecode": {
+              "object": "0x"
+            },
+            "deployedBytecode": {
+              "object": "0x"
+            }
+          }
+        },
+        "LogicV1": {
+          "abi": [],
+          "evm": {
+            "bytecode": {
+              "object": "0x"
+            },
+            "deployedBytecode": {
+              "object": "0x"
+            }
+          }
+        },
+        "Proxy": {
+          "abi": [],
+          "evm": {
+            "bytecode": {
+              "object": "0x"
+            },
+            "deployedBytecode": {
+              "object": "0x"
+            }
+          }
+        }
+      }
+    },
+    "errors": []
+  }
+}

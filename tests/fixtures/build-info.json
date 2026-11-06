@@ -1,0 +1,224 @@
+{
+  "id": "fixture-build",
+  "solcVersion": "0.8.24",
+  "input": {
+    "language": "Solidity",
+    "settings": {
+      "optimizer": {"enabled": true, "runs": 200},
+      "remappings": ["@lib/=lib/"],
+      "outputSelection": {"*": {"*": ["abi", "storageLayout"], "": ["ast"]}}
+    },
+    "sources": {
+      "src/Fixture.sol": {"content": "fixture source is checked in separately"}
+    }
+  },
+  "output": {
+    "sources": {
+      "src/Fixture.sol": {
+        "id": 0,
+        "ast": {
+          "id": 1,
+          "nodeType": "SourceUnit",
+          "absolutePath": "src/Fixture.sol",
+          "src": "0:1800:0",
+          "nodes": [
+            {
+              "id": 10,
+              "nodeType": "ContractDefinition",
+              "name": "Fixture",
+              "contractKind": "contract",
+              "src": "130:1650:0",
+              "nodes": [
+                {"id": 11, "nodeType": "VariableDeclaration", "name": "value", "stateVariable": true, "visibility": "public", "src": "160:20:0"},
+                {"id": 12, "nodeType": "VariableDeclaration", "name": "owner", "stateVariable": true, "visibility": "public", "src": "185:21:0"},
+                {"id": 13, "nodeType": "VariableDeclaration", "name": "admins", "stateVariable": true, "visibility": "public", "src": "211:48:0"},
+                {"id": 14, "nodeType": "VariableDeclaration", "name": "remote", "stateVariable": true, "visibility": "public", "src": "265:23:0"},
+                {
+                  "id": 20,
+                  "nodeType": "ModifierDefinition",
+                  "name": "onlyOwner",
+                  "src": "300:100:0",
+                  "body": {
+                    "nodeType": "Block",
+                    "src": "320:80:0",
+                    "statements": [
+                      {
+                        "nodeType": "ExpressionStatement",
+                        "src": "330:35:0",
+                        "expression": {
+                          "nodeType": "FunctionCall",
+                          "expression": {"nodeType": "Identifier", "name": "require", "src": "330:7:0"},
+                          "arguments": [
+                            {
+                              "nodeType": "BinaryOperation",
+                              "operator": "==",
+                              "src": "338:19:0",
+                              "leftExpression": {
+                                "nodeType": "MemberAccess",
+                                "memberName": "sender",
+                                "expression": {"nodeType": "Identifier", "name": "msg"},
+                                "src": "338:10:0"
+                              },
+                              "rightExpression": {"nodeType": "Identifier", "name": "owner", "referencedDeclaration": 12, "src": "352:5:0"}
+                            }
+                          ]
+                        }
+                      }
+                    ]
+                  }
+                },
+                {
+                  "id": 30,
+                  "nodeType": "FunctionDefinition",
+                  "kind": "constructor",
+                  "name": "",
+                  "visibility": "public",
+                  "stateMutability": "nonpayable",
+                  "src": "410:120:0",
+                  "modifiers": [],
+                  "body": {"nodeType": "Block", "statements": [
+                    {"nodeType": "ExpressionStatement", "src": "450:18:0", "expression": {"nodeType": "Assignment", "operator": "=", "leftHandSide": {"nodeType": "Identifier", "name": "owner", "referencedDeclaration": 12}, "rightHandSide": {"nodeType": "MemberAccess", "memberName": "sender", "expression": {"nodeType": "Identifier", "name": "msg"}}}}
+                  ]}
+                },
+                {
+                  "id": 31,
+                  "nodeType": "FunctionDefinition",
+                  "kind": "function",
+                  "name": "getValue",
+                  "visibility": "public",
+                  "stateMutability": "view",
+                  "src": "540:90:0",
+                  "modifiers": [],
+                  "body": {"nodeType": "Block", "statements": [
+                    {"nodeType": "Return", "src": "590:13:0", "expression": {"nodeType": "Identifier", "name": "value", "referencedDeclaration": 11, "src": "597:5:0"}}
+                  ]}
+                },
+                {
+                  "id": 32,
+                  "nodeType": "FunctionDefinition",
+                  "kind": "function",
+                  "name": "setValue",
+                  "visibility": "public",
+                  "stateMutability": "nonpayable",
+                  "src": "640:130:0",
+                  "modifiers": [{"nodeType": "ModifierInvocation", "modifierName": {"nodeType": "IdentifierPath", "name": "onlyOwner", "referencedDeclaration": 20}, "src": "680:9:0"}],
+                  "body": {"nodeType": "Block", "statements": [
+                    {"nodeType": "ExpressionStatement", "src": "700:12:0", "expression": {"nodeType": "Assignment", "operator": "=", "leftHandSide": {"nodeType": "Identifier", "name": "value", "referencedDeclaration": 11, "src": "700:5:0"}, "rightHandSide": {"nodeType": "Identifier", "name": "next"}}},
+                    {"nodeType": "ExpressionStatement", "src": "720:9:0", "expression": {"nodeType": "FunctionCall", "expression": {"nodeType": "Identifier", "name": "_touch", "referencedDeclaration": 38}, "arguments": []}}
+                  ]}
+                },
+                {
+                  "id": 33,
+                  "nodeType": "FunctionDefinition",
+                  "kind": "function",
+                  "name": "roleSet",
+                  "visibility": "external",
+                  "stateMutability": "nonpayable",
+                  "src": "780:150:0",
+                  "modifiers": [],
+                  "body": {"nodeType": "Block", "statements": [
+                    {"nodeType": "ExpressionStatement", "src": "820:35:0", "expression": {"nodeType": "FunctionCall", "expression": {"nodeType": "Identifier", "name": "require"}, "arguments": [{"nodeType": "IndexAccess", "baseExpression": {"nodeType": "Identifier", "name": "admins", "referencedDeclaration": 13}, "indexExpression": {"nodeType": "MemberAccess", "memberName": "sender", "expression": {"nodeType": "Identifier", "name": "msg"}}}]}},
+                    {"nodeType": "ExpressionStatement", "src": "870:12:0", "expression": {"nodeType": "Assignment", "operator": "=", "leftHandSide": {"nodeType": "Identifier", "name": "value", "referencedDeclaration": 11}, "rightHandSide": {"nodeType": "Identifier", "name": "next"}}}
+                  ]}
+                },
+                {
+                  "id": 34,
+                  "nodeType": "FunctionDefinition",
+                  "kind": "function",
+                  "name": "deposit",
+                  "visibility": "external",
+                  "stateMutability": "payable",
+                  "src": "940:80:0",
+                  "modifiers": [],
+                  "body": {"nodeType": "Block", "statements": [
+                    {"nodeType": "ExpressionStatement", "src": "980:18:0", "expression": {"nodeType": "Assignment", "operator": "+=", "leftHandSide": {"nodeType": "Identifier", "name": "value", "referencedDeclaration": 11}, "rightHandSide": {"nodeType": "MemberAccess", "memberName": "value", "expression": {"nodeType": "Identifier", "name": "msg"}}}}
+                  ]}
+                },
+                {
+                  "id": 35,
+                  "nodeType": "FunctionDefinition",
+                  "kind": "function",
+                  "name": "callRemote",
+                  "visibility": "external",
+                  "stateMutability": "nonpayable",
+                  "src": "1030:100:0",
+                  "modifiers": [],
+                  "body": {"nodeType": "Block", "statements": [
+                    {"nodeType": "Return", "src": "1080:28:0", "expression": {"nodeType": "FunctionCall", "expression": {"nodeType": "MemberAccess", "memberName": "ping", "expression": {"nodeType": "Identifier", "name": "remote", "referencedDeclaration": 14}, "src": "1087:11:0"}, "arguments": [{"nodeType": "Identifier", "name": "value", "referencedDeclaration": 11}]}}
+                  ]}
+                },
+                {
+                  "id": 36,
+                  "nodeType": "FunctionDefinition",
+                  "kind": "function",
+                  "name": "sendNative",
+                  "visibility": "external",
+                  "stateMutability": "nonpayable",
+                  "src": "1140:150:0",
+                  "modifiers": [{"nodeType": "ModifierInvocation", "modifierName": {"nodeType": "IdentifierPath", "name": "onlyOwner", "referencedDeclaration": 20}}],
+                  "body": {"nodeType": "Block", "statements": [
+                    {"nodeType": "VariableDeclarationStatement", "src": "1190:45:0", "initialValue": {"nodeType": "FunctionCall", "kind": "functionCall", "expression": {"nodeType": "FunctionCallOptions", "names": ["value"], "options": [{"nodeType": "Literal", "value": "1"}], "expression": {"nodeType": "MemberAccess", "memberName": "call", "expression": {"nodeType": "Identifier", "name": "recipient"}, "src": "1200:14:0"}}, "arguments": [{"nodeType": "Literal", "value": ""}]}}
+                  ]}
+                },
+                {
+                  "id": 37,
+                  "nodeType": "FunctionDefinition",
+                  "kind": "function",
+                  "name": "runDelegate",
+                  "visibility": "external",
+                  "stateMutability": "nonpayable",
+                  "src": "1300:170:0",
+                  "modifiers": [{"nodeType": "ModifierInvocation", "modifierName": {"nodeType": "IdentifierPath", "name": "onlyOwner", "referencedDeclaration": 20}}],
+                  "body": {"nodeType": "Block", "statements": [
+                    {"nodeType": "VariableDeclarationStatement", "src": "1370:50:0", "initialValue": {"nodeType": "FunctionCall", "expression": {"nodeType": "MemberAccess", "memberName": "delegatecall", "expression": {"nodeType": "Identifier", "name": "implementation"}, "src": "1380:27:0"}, "arguments": [{"nodeType": "Identifier", "name": "data"}]}}
+                  ]}
+                },
+                {
+                  "id": 38,
+                  "nodeType": "FunctionDefinition",
+                  "kind": "function",
+                  "name": "_touch",
+                  "visibility": "internal",
+                  "stateMutability": "nonpayable",
+                  "src": "1480:75:0",
+                  "modifiers": [],
+                  "body": {"nodeType": "Block", "statements": [
+                    {"nodeType": "ExpressionStatement", "src": "1510:20:0", "expression": {"nodeType": "Assignment", "operator": "=", "leftHandSide": {"nodeType": "Identifier", "name": "value", "referencedDeclaration": 11}, "rightHandSide": {"nodeType": "BinaryOperation", "operator": "+", "leftExpression": {"nodeType": "Identifier", "name": "value", "referencedDeclaration": 11}, "rightExpression": {"nodeType": "Literal", "value": "1"}}}}
+                  ]}
+                },
+                {"id": 39, "nodeType": "FunctionDefinition", "kind": "receive", "name": "", "visibility": "external", "stateMutability": "payable", "src": "1560:65:0", "modifiers": [], "body": {"nodeType": "Block", "statements": [{"nodeType": "ExpressionStatement", "expression": {"nodeType": "Assignment", "operator": "+=", "leftHandSide": {"nodeType": "Identifier", "name": "value", "referencedDeclaration": 11}, "rightHandSide": {"nodeType": "MemberAccess", "memberName": "value", "expression": {"nodeType": "Identifier", "name": "msg"}}}}]}},
+                {"id": 40, "nodeType": "FunctionDefinition", "kind": "fallback", "name": "", "visibility": "external", "stateMutability": "payable", "src": "1630:35:0", "modifiers": [], "body": {"nodeType": "Block", "statements": []}}
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "contracts": {
+      "src/Fixture.sol": {
+        "Fixture": {
+          "abi": [
+            {"type": "constructor", "inputs": [{"name": "remote_", "type": "address"}]},
+            {"type": "function", "name": "getValue", "stateMutability": "view", "inputs": [], "outputs": [{"type": "uint256"}]},
+            {"type": "function", "name": "setValue", "stateMutability": "nonpayable", "inputs": [{"name": "next", "type": "uint256"}], "outputs": []},
+            {"type": "function", "name": "roleSet", "stateMutability": "nonpayable", "inputs": [{"name": "next", "type": "uint256"}], "outputs": []},
+            {"type": "function", "name": "deposit", "stateMutability": "payable", "inputs": [], "outputs": []},
+            {"type": "function", "name": "callRemote", "stateMutability": "nonpayable", "inputs": [], "outputs": [{"type": "bool"}]},
+            {"type": "receive", "stateMutability": "payable"},
+            {"type": "fallback", "stateMutability": "payable"}
+          ],
+          "storageLayout": {
+            "storage": [
+              {"astId": 11, "contract": "src/Fixture.sol:Fixture", "label": "value", "offset": 0, "slot": "0", "type": "t_uint256"},
+              {"astId": 12, "contract": "src/Fixture.sol:Fixture", "label": "owner", "offset": 0, "slot": "1", "type": "t_address"}
+            ],
+            "types": {
+              "t_uint256": {"encoding": "inplace", "label": "uint256", "numberOfBytes": "32"},
+              "t_address": {"encoding": "inplace", "label": "address", "numberOfBytes": "20"}
+            }
+          }
+        }
+      }
+    }
+  }
+}

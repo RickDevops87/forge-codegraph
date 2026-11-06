@@ -1,0 +1,43 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "forge-codegraph"
+version = "0.2.0"
+description = "Local evidence graph enrichment for Web3 security review"
+requires-python = ">=3.12"
+dependencies = ["cryptography>=43.0"]
+
+[project.optional-dependencies]
+dev = ["mypy>=1.10", "pytest>=8.0", "ruff>=0.5"]
+
+[project.scripts]
+forge-codegraph = "forge_codegraph.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+addopts = "-q"
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+extend-exclude = ["tests/diagnostics"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+
+[tool.ruff.lint.per-file-ignores]
+# Qualification fixtures intentionally retain long SQL and assertion evidence.
+"tests/test_phase4.py" = ["E501"]
+"tests/test_phase4_1.py" = ["E501"]
+"tests/test_phase4_2.py" = ["E501"]
+"tests/test_phase4_3.py" = ["E501"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+packages = ["forge_codegraph"]

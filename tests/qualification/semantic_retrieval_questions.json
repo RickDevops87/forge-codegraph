@@ -1,0 +1,14 @@
+{
+  "questions": [
+    {
+      "id": "fixture-set-value",
+      "text": "Which function changes the value state variable?",
+      "expected": [
+        {
+          "source_file_path": "src/Fixture.sol",
+          "start_line": 26
+        }
+      ]
+    }
+  ]
+}
