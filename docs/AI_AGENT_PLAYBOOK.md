@@ -43,6 +43,8 @@ forge-codegraph --source <repo> --workspace <ws> --json preflight --toolchain au
 ```
 
 ### Stage 2 — CodeGraph Snapshot, Graph, Gaps & Export
+If you pass `--scope-path <dir>` to `fresh-ingest`, pass the **exact same** `--scope-path` flag(s)
+to `analyze` (otherwise `analyze` fails closed with `inputs changed`).
 ```bash
 forge-codegraph --source <repo> --workspace <ws> --json fresh-ingest --compiler solc --require-preflight
 forge-codegraph --source <repo> --workspace <ws> --json analyze

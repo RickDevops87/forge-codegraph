@@ -223,16 +223,17 @@ def _render_markdown(report: dict[str, Any]) -> str:
             "",
             "## Top Risk Hotspots",
             "",
-            "| Rank | Score | Flagged by CodeGraph? | Pattern | Location | Kind |",
-            "| ---: | ---: | :--- | :--- | :--- | :--- |",
+            "| Rank | Score | Flagged by CodeGraph? | Pattern | Location | Kind | Hits |",
+            "| ---: | ---: | :--- | :--- | :--- | :--- | ---: |",
         ]
     )
     for rank, item in enumerate(report["hotspots"], 1):
         flag = "yes" if item["already_flagged_by_codegraph"] else "**no (review)**"
         loc = f"{item['file_path']}:{item['start_line']}-{item['end_line']}"
+        hits = int(item.get("occurrence_count", 1))
         lines.append(
             f"| {rank} | {item['score']:.4f} | {flag} | `{item['pattern_id']}` | "
-            f"`{loc}` | `{item['kind']}` |"
+            f"`{loc}` | `{item['kind']}` | {hits} |"
         )
     lines.extend(
         [
@@ -283,6 +284,7 @@ def run_embedded_assessment(
     source_chunk_count = len(items)
 
     gap_count = 0
+    unique_gaps: dict[str, dict[str, Any]] = {}
     for gap in stage2.get("coverage_gaps", []):
         if not isinstance(gap, dict):
             continue
@@ -290,16 +292,29 @@ def run_embedded_assessment(
         line = int(gap["line"]) if isinstance(gap.get("line"), int) else 1
         detail = str(gap.get("detail") or "")
         cat = str(gap.get("category") or "gap")
-        items.append(
-            {
+        content = f"{cat}: {detail}"
+        gap_count += 1
+        loc_label = f"{fp}:{line}"
+        existing = unique_gaps.get(content)
+        if existing is None:
+            unique_gaps[content] = {
                 "kind": "coverage_gap",
                 "file_path": fp,
                 "start_line": line,
                 "end_line": line,
-                "content": f"{cat}: {detail}",
+                "content": content,
+                "occurrence_count": 1,
+                "locations": [loc_label],
+                "_all_flagged": _is_flagged(fp, line, line, flagged),
             }
-        )
-        gap_count += 1
+        else:
+            existing["occurrence_count"] = int(existing["occurrence_count"]) + 1
+            if len(existing["locations"]) < 10 and loc_label not in existing["locations"]:
+                existing["locations"].append(loc_label)
+            existing["_all_flagged"] = bool(existing["_all_flagged"]) and _is_flagged(
+                fp, line, line, flagged
+            )
+    items.extend(unique_gaps.values())
 
     pattern_texts = tuple(f"{p.title} {p.category} {p.description}" for p in VULNERABILITY_PATTERNS)
     pattern_batch = emb_provider.embed(pattern_texts, requested_model=model)
@@ -323,26 +338,32 @@ def run_embedded_assessment(
                 if sim > best_score:
                     best_score = sim
                     best_pattern = pattern
-            already = _is_flagged(
-                str(item["file_path"]),
-                int(item["start_line"]),
-                int(item["end_line"]),
-                flagged,
+            already = (
+                bool(item["_all_flagged"])
+                if "_all_flagged" in item
+                else _is_flagged(
+                    str(item["file_path"]),
+                    int(item["start_line"]),
+                    int(item["end_line"]),
+                    flagged,
+                )
             )
-            scored.append(
-                {
-                    "kind": item["kind"],
-                    "file_path": item["file_path"],
-                    "start_line": item["start_line"],
-                    "end_line": item["end_line"],
-                    "pattern_id": best_pattern.pattern_id,
-                    "pattern_title": best_pattern.title,
-                    "pattern_category": best_pattern.category,
-                    "score": round(best_score, 6),
-                    "already_flagged_by_codegraph": already,
-                    "snippet_preview": str(item["content"]).replace("\n", " ")[:240],
-                }
-            )
+            entry: dict[str, Any] = {
+                "kind": item["kind"],
+                "file_path": item["file_path"],
+                "start_line": item["start_line"],
+                "end_line": item["end_line"],
+                "pattern_id": best_pattern.pattern_id,
+                "pattern_title": best_pattern.title,
+                "pattern_category": best_pattern.category,
+                "score": round(best_score, 6),
+                "already_flagged_by_codegraph": already,
+                "occurrence_count": int(item.get("occurrence_count", 1)),
+                "snippet_preview": str(item["content"]).replace("\n", " ")[:240],
+            }
+            if "locations" in item:
+                entry["locations"] = list(item["locations"])
+            scored.append(entry)
         scored.sort(
             key=lambda row: (row["score"], not row["already_flagged_by_codegraph"]),
             reverse=True,
@@ -370,6 +391,7 @@ def run_embedded_assessment(
             "solidity_files_scanned": len(sol_files),
             "source_chunks_scanned": source_chunk_count,
             "coverage_gaps_scanned": gap_count,
+            "unique_coverage_gaps_embedded": len(unique_gaps),
             "pattern_count": len(VULNERABILITY_PATTERNS),
             "chunks_embedded_count": chunks_embedded_count,
             "hotspot_count": len(hotspots),

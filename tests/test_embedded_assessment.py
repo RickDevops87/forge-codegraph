@@ -158,3 +158,46 @@ def test_embedded_assessment_accepts_custom_model_and_records_live_digest(tmp_pa
     md_live = Path(str(live["markdown_path"])).read_text(encoding="utf-8")
     assert "sha256:abc123" in md_live
     assert "Non-live deterministic" not in md_live
+
+
+def test_embedded_assessment_deduplicates_identical_coverage_gaps(tmp_path: Path) -> None:
+    src = tmp_path / "protocol"
+    ws = tmp_path / "ws"
+    (src / "src").mkdir(parents=True)
+    ws.mkdir()
+    (src / "src" / "Vault.sol").write_text(
+        "pragma solidity 0.8.20;\ncontract Vault { function deposit() external {} }\n",
+        encoding="utf-8",
+    )
+    reports = ws / ".forge-codegraph" / "reports"
+    reports.mkdir(parents=True)
+    gaps = [
+        {
+            "category": "unresolved-security-edge",
+            "file_path": "src/Vault.sol",
+            "line": 10 + i,
+            "detail": "external_call target: assetToken",
+        }
+        for i in range(20)
+    ]
+    (reports / "codegraph-findings-and-gaps.json").write_text(
+        json.dumps({"findings": [], "coverage_gaps": gaps}),
+        encoding="utf-8",
+    )
+
+    summary = run_embedded_assessment(
+        src,
+        ws,
+        model="embeddinggemma",
+        provider=DeterministicEmbeddingProvider(dimension=16),
+        top_k=5,
+    )
+    assert summary["coverage_gaps_scanned"] == 20
+    assert summary["source_chunks_scanned"] == 1
+    assert summary["hotspot_count"] == 2
+    assert summary["chunks_embedded_count"] == 12  # 10 patterns + 1 source + 1 unique gap
+
+    data = json.loads(Path(str(summary["json_path"])).read_text(encoding="utf-8"))
+    gap_hotspot = next(h for h in data["hotspots"] if h["kind"] == "coverage_gap")
+    assert gap_hotspot["occurrence_count"] == 20
+    assert len(gap_hotspot["locations"]) == 10
