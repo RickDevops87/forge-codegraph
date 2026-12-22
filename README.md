@@ -38,8 +38,9 @@ fixed Solidity source + compiler evidence
   privileged functions, dependencies, upgrade paths, and paths.
 - An append-only audit coverage ledger, deliberately separate from detectors
   and finding lifecycle state.
-- Snapshot/scope/model-bound local semantic retrieval through Ollama. The
-  selected operational embedding model is `embeddinggemma`.
+- Snapshot/scope/model-bound local semantic retrieval through Ollama, supporting
+  any customer-selected embedding model via `--model` (with `embeddinggemma` as
+  the tested default).
 - A profile-governed OpenAI-compatible AI-investigation path, suitable for
   OpenAI, OpenRouter, and other explicitly configured compatible services.
   It retains encrypted local transcripts and requires human acceptance.
@@ -156,6 +157,11 @@ established, stale semantic indexes, and cross-snapshot/model requests fail
 explicitly or remain visible as gaps. A clean graph or a
 `NO_ISSUE_IDENTIFIED` assessment is not proof that code is safe.
 
-See [ARCHITECTURE.md](ARCHITECTURE.md), [SECURITY-MODEL.md](SECURITY-MODEL.md),
-and [docs/coverage-and-limitations.md](docs/coverage-and-limitations.md) for
-the detailed evidence model.
+See [ARCHITECTURE.md](ARCHITECTURE.md), [SECURITY-MODEL.md](SECURITY-MODEL.md), and
+[docs/coverage-and-limitations.md](docs/coverage-and-limitations.md) for the
+detailed evidence model.
+
+## License
+
+Proprietary — All Rights Reserved. Use requires a valid commercial annual
+license from Forge Web & AI Security. See [LICENSE](LICENSE) for details.
