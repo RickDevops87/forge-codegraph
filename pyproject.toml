@@ -6,6 +6,7 @@ build-backend = "setuptools.build_meta"
 name = "forge-codegraph"
 version = "0.2.0"
 description = "Local evidence graph enrichment for Web3 security review"
+license = { text = "Proprietary" }
 requires-python = ">=3.12"
 dependencies = ["cryptography>=43.0"]
 

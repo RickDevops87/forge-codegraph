@@ -29,6 +29,7 @@ from forge_codegraph.queries import QUERY_OPERATIONS, QueryLimitError
 from forge_codegraph.semantic import (
     ChunkConfig,
     CorpusKind,
+    EmbeddingProvider,
     OllamaEmbeddingProvider,
     SemanticRetrievalError,
 )
@@ -92,6 +93,113 @@ def _parser() -> argparse.ArgumentParser:
     fresh.add_argument("--compiler", default="solc")
     fresh.add_argument("--compiler-timeout", type=_positive_float, default=30.0)
     fresh.add_argument("--dry-run", action="store_true")
+    fresh.add_argument(
+        "--require-preflight",
+        action="store_true",
+        help="require a verified Stage 1 Foundry/Hardhat preflight receipt before ingestion",
+    )
+    preflight = subparsers.add_parser(
+        "preflight",
+        help="Stage 1 mandatory Foundry/Hardhat build, compile, and test gate",
+    )
+    preflight.add_argument(
+        "--toolchain",
+        choices=["auto", "foundry", "hardhat"],
+        default="auto",
+    )
+    preflight.add_argument("--timeout", type=_positive_float, default=300.0)
+    export_report = subparsers.add_parser(
+        "export-report",
+        help="Stage 2 read-only export of findings and coverage gaps (JSON + Markdown)",
+    )
+    export_report.add_argument("--output-dir", type=Path)
+    calibrate = subparsers.add_parser(
+        "calibrate",
+        help="manage pre-audit Solidity PDF readiness and 3-repo CodeHawks calibration",
+    )
+    calibrate_subparsers = calibrate.add_subparsers(dest="calibrate_command", required=True)
+    calibrate_status_cmd = calibrate_subparsers.add_parser("status")
+    calibrate_status_cmd.add_argument("--docs-dir", type=Path)
+    calibrate_status_cmd.add_argument("--training-root", type=Path)
+    calibrate_status_cmd.add_argument("--calibration-dir", type=Path)
+    calibrate_status_cmd.add_argument("--model-id")
+    calibrate_docs = calibrate_subparsers.add_parser("solidity-docs")
+    calibrate_docs.add_argument("--docs-dir", type=Path, required=True)
+    calibrate_record = calibrate_subparsers.add_parser("record")
+    calibrate_record.add_argument("--repo", required=True)
+    calibrate_record.add_argument("--model-id", required=True)
+    calibrate_record.add_argument("--operator", required=True)
+    calibrate_record.add_argument("--true-positives", type=int, required=True)
+    calibrate_record.add_argument("--false-positives-rejected", type=int, required=True)
+    calibrate_record.add_argument("--pocs-reproduced", type=int, required=True)
+    calibrate_record.add_argument("--passed", action="store_true")
+    calibrate_record.add_argument("--notes", default="")
+    calibrate_record.add_argument("--calibration-dir", type=Path)
+    embedded_assess = subparsers.add_parser(
+        "embedded-assess",
+        help="Stage 3 mandatory embedded-model hotspot scan over code and coverage gaps",
+    )
+    embedded_assess.add_argument(
+        "--model",
+        default=None,
+        help="embedding model ID (env: FORGE_CODEGRAPH_EMBEDDING_MODEL; default: embeddinggemma)",
+    )
+    embedded_assess.add_argument(
+        "--ollama-endpoint",
+        default=None,
+        help="loopback Ollama endpoint (env: FORGE_CODEGRAPH_OLLAMA_ENDPOINT)",
+    )
+    embedded_assess.add_argument(
+        "--provider",
+        choices=["ollama", "deterministic"],
+        default="ollama",
+    )
+    embedded_assess.add_argument("--top-k", type=int, default=15)
+    workflow = subparsers.add_parser(
+        "workflow",
+        help="Stage 4 dual-pass LLM audit, PoC runner, mitigation verifier & human gate",
+    )
+    wf_sub = workflow.add_subparsers(dest="workflow_command", required=True)
+    wf_status = wf_sub.add_parser("status")
+    wf_status.add_argument("--docs-dir", type=Path)
+    wf_status.add_argument("--training-root", type=Path)
+    wf_status.add_argument("--calibration-dir", type=Path)
+    wf_status.add_argument("--model-id")
+    wf_pass1 = wf_sub.add_parser("record-pass1")
+    wf_pass1.add_argument("--model-id", required=True)
+    wf_pass1.add_argument("--summary-file", type=Path, required=True)
+    wf_pass1.add_argument("--candidates-file", type=Path)
+    wf_pass1.add_argument("--notes", default="")
+    wf_pass2 = wf_sub.add_parser("build-pass2-bundle")
+    wf_pass2.add_argument("--docs-dir", type=Path)
+    wf_pass2.add_argument("--allow-partial", action="store_true")
+    wf_reg = wf_sub.add_parser("register-finding")
+    wf_reg.add_argument("--finding-id", required=True)
+    wf_reg.add_argument("--title", required=True)
+    wf_reg.add_argument("--severity", required=True)
+    wf_reg.add_argument("--contract", required=True)
+    wf_reg.add_argument("--file-path", required=True)
+    wf_reg.add_argument("--line", type=int, required=True)
+    wf_reg.add_argument("--root-cause", required=True)
+    wf_reg.add_argument("--impact", required=True)
+    wf_reg.add_argument("--poc-file", type=Path, required=True)
+    wf_reg.add_argument("--mitigation-target-file", required=True)
+    wf_reg.add_argument("--mitigation-file", type=Path, required=True)
+    wf_reg.add_argument("--model-id", required=True)
+    wf_poc = wf_sub.add_parser("run-poc")
+    wf_poc.add_argument("--finding-id", required=True)
+    wf_poc.add_argument("--toolchain", choices=["auto", "foundry", "hardhat"], default="auto")
+    wf_poc.add_argument("--timeout", type=_positive_float, default=300.0)
+    wf_mit = wf_sub.add_parser("verify-mitigation")
+    wf_mit.add_argument("--finding-id", required=True)
+    wf_mit.add_argument("--toolchain", choices=["auto", "foundry", "hardhat"], default="auto")
+    wf_mit.add_argument("--timeout", type=_positive_float, default=300.0)
+    wf_adj = wf_sub.add_parser("adjudicate")
+    wf_adj.add_argument("--finding-id", required=True)
+    wf_adj.add_argument("--operator", required=True)
+    wf_adj.add_argument("--decision", choices=["validated", "disproved"], required=True)
+    wf_adj.add_argument("--rationale", required=True)
+    wf_adj.add_argument("--mitigation-verified", action="store_true", default=None)
     analyze = subparsers.add_parser("analyze", help="run the complete all-severity static analysis")
     analyze.add_argument("--dry-run", action="store_true")
     audit = subparsers.add_parser("audit", help="full audit; alias for all-severity analyze")
@@ -318,6 +426,180 @@ def main(argv: list[str] | None = None) -> int:
             }
         else:
             result = app.ingest(args.codegraph_db, args.build_info)
+    elif args.command == "preflight":
+        from forge_codegraph.preflight import PreflightError, run_preflight
+
+        try:
+            result = run_preflight(
+                app.source,
+                app.workspace,
+                toolchain=args.toolchain,
+                timeout=args.timeout,
+            )
+        except PreflightError as error:
+            parser.error(str(error))
+    elif args.command == "export-report":
+        from forge_codegraph.export import export_codegraph_report
+
+        try:
+            result = export_codegraph_report(app.workspace, output_dir=args.output_dir)
+        except FileNotFoundError as error:
+            parser.error(str(error))
+    elif args.command == "calibrate":
+        from forge_codegraph.calibration import (
+            calibration_status,
+            record_calibration_result,
+            solidity_docs_status,
+        )
+
+        try:
+            if args.calibrate_command == "status":
+                result = calibration_status(
+                    app.workspace,
+                    docs_dir=args.docs_dir,
+                    training_root=args.training_root,
+                    calibration_dir=args.calibration_dir,
+                    model_id=args.model_id,
+                )
+            elif args.calibrate_command == "solidity-docs":
+                result = solidity_docs_status(args.docs_dir)
+            else:
+                result = record_calibration_result(
+                    app.workspace,
+                    repo_slug=args.repo,
+                    model_id=args.model_id,
+                    operator=args.operator,
+                    true_positives_found=args.true_positives,
+                    false_positives_rejected=args.false_positives_rejected,
+                    pocs_reproduced=args.pocs_reproduced,
+                    passed=args.passed,
+                    notes=args.notes,
+                    calibration_dir=args.calibration_dir,
+                )
+        except (KeyError, ValueError) as error:
+            parser.error(str(error))
+    elif args.command == "embedded-assess":
+        from forge_codegraph.embedded_assessment import (
+            DEFAULT_EMBEDDING_MODEL,
+            run_embedded_assessment,
+        )
+        from forge_codegraph.semantic import DeterministicEmbeddingProvider
+
+        selected_model = (
+            args.model
+            or os.environ.get("FORGE_CODEGRAPH_EMBEDDING_MODEL")
+            or DEFAULT_EMBEDDING_MODEL
+        )
+        selected_endpoint = (
+            args.ollama_endpoint
+            or os.environ.get("FORGE_CODEGRAPH_OLLAMA_ENDPOINT")
+            or "http://127.0.0.1:11434"
+        )
+        embed_provider: EmbeddingProvider
+        if args.provider == "deterministic":
+            embed_provider = DeterministicEmbeddingProvider()
+        else:
+            embed_provider = OllamaEmbeddingProvider(endpoint=selected_endpoint)
+        try:
+            result = run_embedded_assessment(
+                app.source,
+                app.workspace,
+                model=selected_model,
+                ollama_endpoint=selected_endpoint,
+                provider=embed_provider,
+                top_k=args.top_k,
+            )
+        except (FileNotFoundError, SemanticRetrievalError, ValueError) as error:
+            parser.error(str(error))
+    elif args.command == "workflow":
+        from forge_codegraph.workflow import (
+            WorkflowError,
+            adjudicate_finding,
+            build_pass2_synthesis_bundle,
+            record_pass1_audit,
+            register_finding,
+            run_finding_poc,
+            verify_finding_mitigation,
+            workflow_status,
+        )
+
+        try:
+            if args.workflow_command == "status":
+                result = workflow_status(
+                    app.source,
+                    app.workspace,
+                    docs_dir=args.docs_dir,
+                    training_root=args.training_root,
+                    calibration_dir=args.calibration_dir,
+                    model_id=args.model_id,
+                )
+            elif args.workflow_command == "record-pass1":
+                summary_text = args.summary_file.read_text(encoding="utf-8")
+                candidates_data = (
+                    json.loads(args.candidates_file.read_text(encoding="utf-8"))
+                    if args.candidates_file
+                    else []
+                )
+                if not isinstance(candidates_data, list):
+                    raise WorkflowError("candidates file must contain a JSON list")
+                result = record_pass1_audit(
+                    app.workspace,
+                    model_id=args.model_id,
+                    summary=summary_text,
+                    candidates=candidates_data,
+                    notes=args.notes,
+                )
+            elif args.workflow_command == "build-pass2-bundle":
+                result = build_pass2_synthesis_bundle(
+                    app.source,
+                    app.workspace,
+                    docs_dir=args.docs_dir,
+                    allow_partial=args.allow_partial,
+                )
+            elif args.workflow_command == "register-finding":
+                result = register_finding(
+                    app.workspace,
+                    finding_id=args.finding_id,
+                    title=args.title,
+                    severity=args.severity,
+                    contract=args.contract,
+                    file_path=args.file_path,
+                    line=args.line,
+                    root_cause=args.root_cause,
+                    impact=args.impact,
+                    poc_filename=args.poc_file.name,
+                    poc_code=args.poc_file.read_text(encoding="utf-8"),
+                    mitigation_target_file=args.mitigation_target_file,
+                    mitigation_code=args.mitigation_file.read_text(encoding="utf-8"),
+                    model_id=args.model_id,
+                )
+            elif args.workflow_command == "run-poc":
+                result = run_finding_poc(
+                    app.source,
+                    app.workspace,
+                    args.finding_id,
+                    toolchain=args.toolchain,
+                    timeout=args.timeout,
+                )
+            elif args.workflow_command == "verify-mitigation":
+                result = verify_finding_mitigation(
+                    app.source,
+                    app.workspace,
+                    args.finding_id,
+                    toolchain=args.toolchain,
+                    timeout=args.timeout,
+                )
+            else:
+                result = adjudicate_finding(
+                    app.workspace,
+                    args.finding_id,
+                    operator=args.operator,
+                    decision=args.decision,
+                    rationale=args.rationale,
+                    mitigation_verified=args.mitigation_verified,
+                )
+        except (OSError, json.JSONDecodeError, WorkflowError, ValueError) as error:
+            parser.error(str(error))
     elif args.command == "fresh-ingest":
         if args.dry_run:
             repository = discover_repository(app.source)
@@ -334,6 +616,13 @@ def main(argv: list[str] | None = None) -> int:
                 "compiler_timeout": args.compiler_timeout,
             }
         else:
+            if args.require_preflight:
+                from forge_codegraph.preflight import PreflightError, verify_preflight_receipt
+
+                try:
+                    verify_preflight_receipt(app.source, app.workspace)
+                except PreflightError as error:
+                    parser.error(str(error))
             result = app.ingest_fresh(
                 compiler=args.compiler,
                 compiler_timeout=args.compiler_timeout,

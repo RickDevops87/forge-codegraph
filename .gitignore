@@ -5,7 +5,11 @@
 *.p12
 __pycache__/
 .pytest_cache/
+.ruff_cache/
 .venv/
+*.egg-info/
+dist/
+build/
 node_modules/
 var/
 evidence/

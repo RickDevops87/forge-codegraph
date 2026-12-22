@@ -37,6 +37,10 @@ Use [the example review state](assets/review-state.example.json) as a shape refe
 
 ## Hard Gates
 
+- **Pre-audit calibration gate:** confirm the offline `docs.soliditylang.org` PDF and once-per-model 3-repo CodeHawks calibration scorecard (`forge-codegraph calibrate status --calibration-dir <dir> --model-id <model>`) before touching customer code.
+- **Stage 1 build & test gate:** verify Foundry or Hardhat compiles and passes tests (`forge-codegraph preflight`) before snapshotting (`fresh-ingest --require-preflight`).
+- **Stage 2 & 3 coverage gates:** run CodeGraph (`analyze` + `export-report`) and mandatory live embedded assessment (`embedded-assess --model <model-id>`, customer-selectable with `embeddinggemma` as tested default; confirm `is_live_embedding: true` and model digest in receipt).
+- **Stage 4 dual-pass + human gate:** run independent Pass 1 (`workflow record-pass1`), synthesize Pass 2 (`workflow build-pass2-bundle`), execute PoCs/mitigations in isolated copies (`workflow run-poc`, `workflow verify-mitigation`), and require human adjudication (`workflow adjudicate`).
 - Mapping precedes vulnerability judgment.
 - Tools produce evidence and hypotheses, not automatic findings.
 - Confirmed findings require concrete proof appropriate to the claim.
